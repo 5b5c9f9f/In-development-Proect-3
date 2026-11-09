@@ -1,0 +1,136 @@
+/* Родовая обертка каталога: прижимает контент к левому краю экрана */
+.shop-container {
+  display: flex;
+  align-items: flex-start;
+  gap: 50px;
+  width: 100%;
+  padding: 40px 0 40px 40px; /* Отступы слева, чтобы меню не липло к краю монитора */
+  box-sizing: border-box;
+}
+
+/* Сайдбар — жестко слева */
+.catalog-sidebar {
+  width: 250px;
+  flex-shrink: 0;
+  text-align: left;
+}
+
+.sidebar-filter-title {
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 25px;
+  color: #000;
+}
+
+.sidebar-filter-title .filter-icon {
+  margin-right: 8px;
+  display: flex;
+  align-items: center;
+}
+
+.sidebar-filter-title .total-count {
+  font-size: 13px;
+  color: #b0b0b0;
+  font-weight: 400;
+  text-transform: none;
+  margin-left: 10px;
+}
+
+.sidebar-menu {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  text-align: left;
+}
+
+.sidebar-menu-item {
+  border-bottom: 1px solid #f4f4f4;
+}
+
+.sidebar-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0;
+  color: #222;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  transition: color 0.15s ease;
+  width: 100%;
+  
+  /* Сброс стилей кнопки */
+  background: none;
+  border: none;
+  cursor: pointer;
+  outline: none;
+  font-family: inherit;
+}
+
+
+.sidebar-link:hover {
+  color: #000;
+}
+
+.sidebar-link.active {
+  color: #000;
+  font-weight: 700;
+}
+
+.item-count {
+  font-size: 11px;
+  color: #aaaaaa;
+  margin-left: 5px;
+  font-weight: 400;
+}
+
+.plus-minus-icon {
+  font-size: 14px;
+  color: #999;
+  font-weight: 300;
+}
+
+.red-link {
+  color: #e04444 !important;
+}
+
+/* СТИЛИ ДЛЯ ВЫПАДАЮЩЕГО МЕНЮ (Скрыто по умолчанию) */
+.sidebar-submenu {
+  list-style: none;
+  padding: 0 0 12px 15px; /* Сдвигаем подкатегории вправо */
+  margin: 0;
+  display: none; /* Прячем */
+}
+
+/* Показываем подменю, когда у него есть класс .open */
+.sidebar-submenu.open {
+  display: block;
+}
+
+.sidebar-submenu-item {
+  padding: 6px 0;
+}
+
+.sidebar-sublink {
+  color: #666;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 400;
+  transition: color 0.15s ease;
+  display: block;
+}
+
+.sidebar-sublink:hover, .sidebar-sublink.active {
+  color: #000;
+}
+
+/* Правая колонка с карточками товаров */
+.catalog-content {
+  flex-grow: 1;
+  padding-right: 40px;
+}
