@@ -12,27 +12,48 @@ export default function Shop() {
     const [error, setError] = useState(null);
 
     const WP_URL = "http://localhost";
-
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    
     useEffect(() => {
         const fetchProducts = async () => {
-            try {
-                setLoading(true);
-                const res = await axios.get(
-                    `${WP_URL}/wp-json/custom/v1/products`,
-                );
+            // try {
+            //     setLoading(true);
+            //     const res = await axios.get(
+            //         `${WP_URL}/wp-json/custom/v1/products`,
+            //     );
 
-                if (res && Array.isArray(res.data)) {
-                    setProducts(res.data);
-                    setError(null);
-                } else {
-                    setError("Не удалось распознать формат товаров.");
+            //     if (res && Array.isArray(res.data)) {
+            //         setProducts(res.data);
+            //         setError(null);
+            //     } else {
+            //         setError("Не удалось распознать формат товаров.");
+            //     }
+            // } catch (err) {
+            //     console.error("Ошибка API:", err);
+            //     setError("Не удалось загрузить товары с локального сервера.");
+            // } finally {
+            //     setLoading(false);
+            // }
+
+            await sleep(5000);
+            setProducts([
+                {
+                    data: { id: 1, name: "Тестовая футболка", price: "1500", regular_price: "2000", sale_price: "1500", featured: true },
+                    categories: [{ slug: "clothes" }],
+                    image_url: "https://placehold.co"
+                },
+                {
+                    data: { id: 2, name: "Тестовая куртка", price: "4500", featured: false },
+                    categories: [{ slug: "clothes" }],
+                    image_url: "https://placehold.co"
                 }
-            } catch (err) {
-                console.error("Ошибка API:", err);
-                setError("Не удалось загрузить товары с локального сервера.");
-            } finally {
-                setLoading(false);
-            }
+            ]);
+
+
+            
+
+            setLoading(false);
+
         };
 
         fetchProducts();
@@ -68,9 +89,44 @@ export default function Shop() {
     });
 
     if (loading)
-        return <div style={{ padding: "20px" }}>Загрузка товаров...</div>;
+        // return <div style={{ padding: "20px" }}>Загрузка товаров...</div>;
+        return (
+            <div className="shop-container">
+            <Sidebar />
+
+            <div className="catalog-content">
+                <h2
+                    style={{
+                        fontSize: "24px",
+                        fontWeight: "500",
+                        marginBottom: "20px",
+                        textTransform: "uppercase",
+                    }}
+                >
+                    Каталог
+                </h2>
+
+                <div
+                    style={{
+                        display: "grid",
+                        gridTemplateColumns:
+                            "repeat(auto-fill, minmax(240px, 1fr))",
+                        gap: "30px",
+                    }}
+                >
+                    <p>Загрузка товаров...</p>
+                </div>
+            </div>
+        </div>
+        );
     if (error)
         return <div style={{ padding: "20px", color: "red" }}>{error}</div>;
+
+    if(currentCategory === "AAA"){
+        return <div style={{ textAlign: 'center' }}>{"Wololo"}</div>;
+    }
+
+
 
     return (
         <div className="shop-container">
