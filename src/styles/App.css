@@ -1,5 +1,15 @@
 @import url("https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap");
 
+:root {
+    --header-height: 100px;
+}
+
+@media (max-width: 768px) {
+    :root {
+        --header-height: 72px;
+    }
+}
+
 html {
     box-sizing: border-box;
 }
@@ -451,13 +461,13 @@ body {
   top: 0;
   left: 0;
   width: 100%;
-  height: 100px;
+  height: var(--header-height, 100px);
   z-index: 10;
 }
 
 .main-content {
   flex: 1 0 auto;
-  padding-top: 100px;
+  padding-top: var(--header-height, 100px);
 }
 
 html, body, #root {
@@ -478,7 +488,234 @@ html, body, #root {
 /* 3. Контентная зона: компенсируем 100px фиксированного хедера */
 .main-content {
   flex: 1 0 auto; /* Растягивается на всю оставшуюся высоту страницы */
-  padding-top: 100px; /* Сдвигает слайдер ровно под хедер */
+  padding-top: var(--header-height, 100px); /* Сдвигает контент ровно под хедер */
   display: flex;
   flex-direction: column;
+}
+
+/* ==========================================================================
+   Общие элементы интерфейса
+   ========================================================================== */
+
+.container {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 40px;
+  box-sizing: border-box;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 13px 22px;
+  border: 1px solid transparent;
+  border-radius: 0;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 1.4px;
+  text-align: center;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn--primary {
+  border-color: #111;
+  background: #111;
+  color: #fff;
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: #fff;
+  color: #111;
+}
+
+.btn--ghost {
+  border-color: #111;
+  background: transparent;
+  color: #111;
+}
+
+.btn--ghost:hover:not(:disabled) {
+  background: #111;
+  color: #fff;
+}
+
+.btn--light {
+  border-color: #fff;
+  background: #fff;
+  color: #111;
+}
+
+.btn--light:hover:not(:disabled) {
+  background: transparent;
+  color: #fff;
+}
+
+.btn--small {
+  min-height: 38px;
+  padding: 10px 16px;
+  font-size: 9px;
+}
+
+.section-eyebrow {
+  display: block;
+  margin-bottom: 8px;
+  color: #9a9a9a;
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 2.2px;
+  text-transform: uppercase;
+}
+
+.section-title {
+  margin: 0;
+  color: #111;
+  font-size: clamp(24px, 2.8vw, 34px);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+.section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+
+.section-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding-bottom: 4px;
+  border-bottom: 1px solid #ddd;
+  color: #111;
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  transition:
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.section-link span {
+  transition: transform 0.2s ease;
+}
+
+.section-link:hover {
+  border-color: #111;
+}
+
+.section-link:hover span {
+  transform: translateX(4px);
+}
+
+.quantity-control {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  height: 48px;
+  border: 1px solid #ddd;
+}
+
+.quantity-control button {
+  width: 40px;
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #111;
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 300;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.quantity-control button:hover:not(:disabled) {
+  background: #f5f5f5;
+}
+
+.quantity-control button:disabled {
+  color: #ccc;
+  cursor: not-allowed;
+}
+
+.quantity-control input {
+  width: 46px;
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #111;
+  font-family: inherit;
+  font-size: 13px;
+  text-align: center;
+  outline: none;
+  -moz-appearance: textfield;
+}
+
+.quantity-control input::-webkit-outer-spin-button,
+.quantity-control input::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+.quantity-control input:disabled {
+  color: #aaa;
+}
+
+:focus-visible {
+  outline: 2px solid #111;
+  outline-offset: 2px;
+}
+
+::selection {
+  background: #111;
+  color: #fff;
+}
+
+@media (max-width: 900px) {
+  .container {
+    padding: 0 24px;
+  }
+}
+
+@media (max-width: 600px) {
+  .container {
+    padding: 0 16px;
+  }
+
+  .section-head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+    margin-bottom: 22px;
+  }
+
+  .btn {
+    min-height: 42px;
+    padding: 12px 18px;
+    font-size: 9px;
+  }
 }

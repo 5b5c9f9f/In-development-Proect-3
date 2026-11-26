@@ -1,47 +1,79 @@
-import React, { useState, useEffect } from "react";
-import { createBrowserRouter, RouterProvider, Outlet } from 'react-router-dom';
-import Header from "./components/Header";
+import { createBrowserRouter, Outlet, RouterProvider } from "react-router-dom";
+import CartToast from "./components/CartToast";
 import Footer from "./components/Footer";
-import MainSlider from './components/MainSlider';
-import HomePage from "./pages/HomePage";
-import Shop from "./pages/Shop";
+import Header from "./components/Header";
+import ScrollToTop from "./components/ScrollToTop";
+import { CartProvider } from "./context/CartContext";
+import { ProductsProvider } from "./context/ProductsContext";
+import CartPage from "./pages/CartPage";
+import CheckoutPage from "./pages/CheckoutPage";
 import Enter from "./pages/Enter";
-import axios from "axios";
+import HomePage from "./pages/HomePage";
+import NotFound from "./pages/NotFound";
+import ProductPage from "./pages/ProductPage";
+import Shop from "./pages/Shop";
 
 function Layout() {
-    return (
-        <div className="wrapper">
-            <Header />
-            <main className="main-content">
-                
-                <Outlet />
-            </main>
-            <Footer />
-        </div>
-    );
+  return (
+    <div className="wrapper">
+      <ScrollToTop />
+      <Header />
+      <main className="main-content">
+        <Outlet />
+      </main>
+      <Footer />
+      <CartToast />
+    </div>
+  );
 }
 
 const router = createBrowserRouter([
   {
-    path: '/',
+    path: "/",
     element: <Layout />,
     children: [
       {
-        path: '/',
+        path: "/",
         element: <HomePage />,
       },
       {
-        path: '/Shop',
+        path: "/Shop",
         element: <Shop />,
       },
       {
-        path: '/ENTER',
+        path: "/shop",
+        element: <Shop />,
+      },
+      {
+        path: "/product/:id",
+        element: <ProductPage />,
+      },
+      {
+        path: "/cart",
+        element: <CartPage />,
+      },
+      {
+        path: "/checkout",
+        element: <CheckoutPage />,
+      },
+      {
+        path: "/ENTER",
         element: <Enter />,
+      },
+      {
+        path: "*",
+        element: <NotFound />,
       },
     ],
   },
 ]);
 
 export default function App() {
-  return <RouterProvider router={router} />;
+  return (
+    <ProductsProvider>
+      <CartProvider>
+        <RouterProvider router={router} />
+      </CartProvider>
+    </ProductsProvider>
+  );
 }
