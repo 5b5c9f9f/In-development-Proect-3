@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import { formatPrice } from "../utils/format";
 import ProductImage from "./ProductImage";
@@ -7,11 +7,13 @@ import "./ProductCard.css";
 
 export default function ProductCard({ product }) {
   const { addItem } = useCart();
+  const navigate = useNavigate();
   const [added, setAdded] = useState(false);
 
   const outOfStock =
     product.stockStatus === "outofstock" || product.inStock === false;
   const canBuy = !outOfStock && product.price !== null;
+  const requiresSize = product.variations?.length > 0;
 
   useEffect(() => {
     if (!added) return undefined;
@@ -25,6 +27,11 @@ export default function ProductCard({ product }) {
     event.stopPropagation();
 
     if (!canBuy) return;
+
+    if (requiresSize) {
+      navigate(`/product/${product.id}`);
+      return;
+    }
 
     if (addItem(product, 1)) {
       setAdded(true);
@@ -86,10 +93,18 @@ export default function ProductCard({ product }) {
             aria-label={
               outOfStock
                 ? `${product.name} нет в наличии`
-                : `Добавить ${product.name} в корзину`
+                : requiresSize
+                  ? `Выбрать размер для ${product.name}`
+                  : `Добавить ${product.name} в корзину`
             }
           >
-            {outOfStock ? "Нет" : added ? "Добавлено" : "В корзину"}
+            {outOfStock
+              ? "Нет"
+              : requiresSize
+                ? "Выбрать размер"
+                : added
+                  ? "Добавлено"
+                  : "В корзину"}
           </button>
         </div>
       </div>

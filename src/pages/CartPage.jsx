@@ -54,15 +54,26 @@ export default function CartPage() {
       <div className="cart-layout">
         <div className="cart-items">
           {items.map((item) => (
-            <div className="cart-item" key={item.id}>
-              <Link to={`/product/${item.id}`} className="cart-item__image">
+            <div className="cart-item" key={item.lineId || item.id}>
+              <Link
+                to={`/product/${item.productId ?? item.id}`}
+                className="cart-item__image"
+              >
                 <ProductImage src={item.image} alt={item.name} />
               </Link>
 
               <div className="cart-item__info">
-                <Link to={`/product/${item.id}`} className="cart-item__name">
+                <Link
+                  to={`/product/${item.productId ?? item.id}`}
+                  className="cart-item__name"
+                >
                   {item.name}
                 </Link>
+                {item.variationLabel && (
+                  <span className="cart-item__variation">
+                    {item.variationLabel}
+                  </span>
+                )}
                 {item.category && (
                   <span className="cart-item__category">{item.category}</span>
                 )}
@@ -72,7 +83,7 @@ export default function CartPage() {
                 <button
                   type="button"
                   className="cart-item__remove"
-                  onClick={() => removeItem(item.id)}
+                  onClick={() => removeItem(item.lineId || item.id)}
                 >
                   Удалить
                 </button>
@@ -83,7 +94,7 @@ export default function CartPage() {
                   <button
                     type="button"
                     onClick={() =>
-                      updateQuantity(item.id, item.quantity - 1)
+                      updateQuantity(item.lineId || item.id, item.quantity - 1)
                     }
                     aria-label={`Уменьшить количество ${item.name}`}
                   >
@@ -93,9 +104,14 @@ export default function CartPage() {
                   <button
                     type="button"
                     onClick={() =>
-                      updateQuantity(item.id, item.quantity + 1)
+                      updateQuantity(item.lineId || item.id, item.quantity + 1)
                     }
                     aria-label={`Увеличить количество ${item.name}`}
+                    disabled={
+                      item.manageStock &&
+                      item.stockQuantity !== null &&
+                      item.quantity >= item.stockQuantity
+                    }
                   >
                     +
                   </button>

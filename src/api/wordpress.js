@@ -1,21 +1,11 @@
 import axios from "axios";
 
-/**
- * Базовый адрес REST API WordPress.
- *
- * По умолчанию запросы идут на относительный /wp-json, а Vite в dev/preview
- * проксирует их на WordPress (см. vite.config.js). Это избавляет от CORS и
- * не привязывает фронтенд к конкретному порту.
- */
 const API_BASE = (import.meta.env.VITE_WP_API_URL || "/wp-json").replace(
     /\/$/,
     "",
 );
 
-/**
- * Origin WordPress для картинок. Если не задан, абсолютные ссылки на
- * localhost превращаются в относительные и тоже идут через прокси Vite.
- */
+
 const WP_ORIGIN = (import.meta.env.VITE_WP_ORIGIN || "").replace(/\/$/, "");
 
 const api = axios.create({
@@ -26,7 +16,7 @@ const api = axios.create({
     },
 });
 
-const CATEGORY_LABELS = {
+/* const CATEGORY_LABELS = {
     clothes: "Одежда",
     obuv: "Обувь",
     accessories: "Аксессуары",
@@ -47,11 +37,7 @@ const CATEGORY_LABELS = {
     "sale-shoes": "Обувь со скидкой",
     "sale-clothes": "Одежда со скидкой",
     misc: "Разное",
-};
-
-/* export function getCategoryLabel(slug, fallbackName = "") {
-    return CATEGORY_LABELS[slug] || fallbackName || slug || "Без категории";
-} */
+}; */
 
 export function getCategoryLabel(slug, fallbackName = "") {
     return fallbackName || CATEGORY_LABELS[slug] || slug || "Без категории";
@@ -65,7 +51,6 @@ export function resolveImageUrl(url) {
         "http://$1$2",
     );
 
-    // В dev-режиме отдаём картинку через прокси Vite.
     if (!WP_ORIGIN) {
         return normalized.replace(
             /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(?=\/)/i,
@@ -143,6 +128,54 @@ export function normalizeProduct(raw = {}) {
 
     const effectivePrice = price ?? salePrice ?? regularPrice;
     const stockStatus = data.stock_status || "instock";
+    const gallerySource = Array.isArray(raw.gallery_urls)
+        ? raw.gallery_urls
+        : Array.isArray(raw.images)
+          ? raw.images
+          : Array.isArray(data.images)
+            ? data.images
+            : [];
+    const galleryImages = gallerySource
+        .map((image) =>
+            typeof image === "string" ? image : image?.src || image?.url || "",
+        )
+        .filter(Boolean)
+        .map(resolveImageUrl);
+    const image = resolveImageUrl(
+        raw.image_url || data.image_url || galleryImages[0] || "",
+    );
+    const images = [
+        ...new Set([image, ...galleryImages].filter(Boolean)),
+    ];
+    const variations = Array.isArray(raw.variations)
+        ? raw.variations
+              .map((variation) => {
+                  const variationPrice = parsePrice(variation.price);
+                  const variationRegularPrice =
+                      parsePrice(variation.regular_price) ?? variationPrice;
+                  const variationStockStatus =
+                      variation.stock_status || "instock";
+                  return {
+                      id: variation.id,
+                      size: String(variation.size || "").trim(),
+                      sku: variation.sku || "",
+                      price: variationPrice,
+                      regularPrice: variationRegularPrice,
+                      salePrice: parsePrice(variation.sale_price),
+                      stockStatus: variationStockStatus,
+                      inStock:
+                          variationStockStatus === "instock" ||
+                          variationStockStatus === "onbackorder",
+                      stockQuantity:
+                          variation.stock_quantity === null ||
+                          variation.stock_quantity === undefined
+                              ? null
+                              : Number(variation.stock_quantity),
+                      manageStock: Boolean(variation.manage_stock),
+                  };
+              })
+              .filter((variation) => variation.id !== undefined && variation.size)
+        : [];
 
     return {
         id: data.id,
@@ -158,7 +191,8 @@ export function normalizeProduct(raw = {}) {
         featured: Boolean(data.featured),
         categories,
         categoryNames: categories.map((category) => category.name),
-        image: resolveImageUrl(raw.image_url || data.image_url || ""),
+        image,
+        images,
         dateCreated: parseDate(data.date_created),
         totalSales: Number(data.total_sales) || 0,
         averageRating: Number(data.average_rating) || 0,
@@ -187,7 +221,9 @@ export function normalizeProduct(raw = {}) {
                       ? attribute.options
                       : [],
               }))
-            : [],
+              : [],
+        productType: raw.product_type || data.type || "simple",
+        variations,
         isNew: false,
         isHit: false,
     };
@@ -229,5 +265,3 @@ export function getApiErrorMessage(error) {
 
     return "Не удалось загрузить товары с локального сервера. Проверьте, что WordPress и WooCommerce запущены, и попробуйте ещё раз.";
 }
-
-

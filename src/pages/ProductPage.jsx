@@ -37,6 +37,8 @@ export default function ProductPage() {
   const [quantity, setQuantity] = useState(1);
   const [activeTab, setActiveTab] = useState("description");
   const [added, setAdded] = useState(false);
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [selectedVariationId, setSelectedVariationId] = useState("");
 
   const product = useMemo(
     () => products.find((item) => String(item.id) === String(id)),
@@ -76,6 +78,8 @@ export default function ProductPage() {
     setQuantity(1);
     setActiveTab("description");
     setAdded(false);
+    setActiveImageIndex(0);
+    setSelectedVariationId("");
   }, [id]);
 
   useEffect(() => {
@@ -119,15 +123,51 @@ export default function ProductPage() {
     );
   }
 
-  const outOfStock =
-    product.stockStatus === "outofstock" || product.inStock === false;
-  const canBuy = !outOfStock && product.price !== null;
-  const discount = discountPercent(product.price, product.regularPrice);
+  const galleryImages =
+    product.images?.length > 0
+      ? product.images
+      : product.image
+        ? [product.image]
+        : [];
+  const activeImage = galleryImages[activeImageIndex] || product.image;
+  const variations = product.variations || [];
+  const selectedVariation =
+    variations.find(
+      (variation) => String(variation.id) === String(selectedVariationId),
+    ) || null;
+  const displayPrice = selectedVariation?.price ?? product.price;
+  const displayRegularPrice =
+    selectedVariation?.regularPrice ?? product.regularPrice;
+  const hasDiscount =
+    selectedVariation
+      ? selectedVariation.salePrice !== null &&
+        selectedVariation.salePrice < selectedVariation.regularPrice
+      : product.isOnSale;
+  const outOfStock = variations.length
+    ? !variations.some((variation) => variation.inStock)
+    : product.stockStatus === "outofstock" || product.inStock === false;
+  const canBuy =
+    !outOfStock &&
+    displayPrice !== null &&
+    (!variations.length || Boolean(selectedVariation?.inStock));
+  const discount = discountPercent(displayPrice, displayRegularPrice);
   const primaryCategory = product.categories?.[0];
   const categoryNames = product.categoryNames?.join(", ");
 
-  const stockLabel =
-    product.stockStatus === "onbackorder"
+  const stockLabel = variations.length
+    ? selectedVariation
+      ? selectedVariation.stockStatus === "onbackorder"
+        ? "Под заказ"
+        : selectedVariation.inStock
+          ? selectedVariation.manageStock &&
+            selectedVariation.stockQuantity !== null
+            ? `В наличии: ${selectedVariation.stockQuantity} шт.`
+            : "В наличии"
+          : "Нет в наличии"
+      : outOfStock
+        ? "Нет в наличии"
+        : "Сначала выберите размер"
+    : product.stockStatus === "onbackorder"
       ? "Под заказ"
       : outOfStock
         ? "Нет в наличии"
@@ -157,19 +197,24 @@ export default function ProductPage() {
   const clampQuantity = (value) => {
     const number = Number.parseInt(value, 10);
     if (Number.isNaN(number)) return 1;
-    return Math.min(99, Math.max(1, number));
+    const maximum =
+      selectedVariation?.manageStock &&
+      selectedVariation.stockQuantity !== null
+        ? Math.max(1, selectedVariation.stockQuantity)
+        : 99;
+    return Math.min(maximum, Math.max(1, number));
   };
 
   const handleAdd = () => {
     if (!canBuy) return;
-    if (addItem(product, quantity)) {
+    if (addItem(product, quantity, selectedVariation)) {
       setAdded(true);
     }
   };
 
   const handleBuyNow = () => {
     if (!canBuy) return;
-    if (addItem(product, quantity)) {
+    if (addItem(product, quantity, selectedVariation)) {
       navigate("/checkout");
     }
   };
@@ -196,14 +241,39 @@ export default function ProductPage() {
         <div className="product-gallery">
           <div className="product-main-image">
             <ProductImage
-              src={product.image}
-              alt={product.name}
+              src={activeImage}
+              alt={`${product.name}${galleryImages.length > 1 ? ` — фото ${activeImageIndex + 1}` : ""}`}
               loading="eager"
             />
-            {product.isOnSale && discount > 0 && (
+            {hasDiscount && discount > 0 && (
               <span className="product-sale-badge">−{discount}%</span>
             )}
           </div>
+          {galleryImages.length > 1 && (
+            <div className="product-gallery__thumbnails" aria-label="Фотографии товара">
+              {galleryImages.map((image, index) => (
+                <button
+                  key={`${image}-${index}`}
+                  type="button"
+                  className={`product-gallery__thumbnail ${
+                    activeImageIndex === index ? "is-active" : ""
+                  }`}
+                  onClick={() => setActiveImageIndex(index)}
+                  aria-label={`Показать фото ${index + 1}`}
+                  aria-pressed={activeImageIndex === index}
+                >
+                  <img
+                    src={image}
+                    alt=""
+                    loading="lazy"
+                    onError={(event) => {
+                      event.currentTarget.style.visibility = "hidden";
+                    }}
+                  />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="product-info">
@@ -223,17 +293,17 @@ export default function ProductPage() {
           <h1 className="product-title">{product.name}</h1>
 
           <div className="product-sku">
-            Артикул: {product.sku || "—"}
+            Артикул: {selectedVariation?.sku || product.sku || "—"}
           </div>
 
           <div className="product-price-block">
-            {product.isOnSale ? (
+            {hasDiscount ? (
               <>
                 <span className="product-price product-price--sale">
-                  {formatPrice(product.price)}
+                  {formatPrice(displayPrice)}
                 </span>
                 <span className="product-price product-price--old">
-                  {formatPrice(product.regularPrice)}
+                  {formatPrice(displayRegularPrice)}
                 </span>
                 {discount > 0 && (
                   <span className="product-discount">Выгода {discount}%</span>
@@ -241,12 +311,56 @@ export default function ProductPage() {
               </>
             ) : (
               <span className="product-price">
-                {formatPrice(product.price)}
+                {formatPrice(displayPrice)}
               </span>
             )}
           </div>
 
           <p className="product-short">{shortText}</p>
+
+          {variations.length > 0 && (
+            <div className="product-size-picker">
+              <div className="product-size-picker__heading">
+                <span>Размер</span>
+                {selectedVariation && (
+                  <strong>{selectedVariation.size}</strong>
+                )}
+              </div>
+              <div className="product-size-picker__options">
+                {variations.map((variation) => (
+                  <button
+                    key={variation.id}
+                    type="button"
+                    className={`product-size-picker__option ${
+                      String(selectedVariationId) === String(variation.id)
+                        ? "is-active"
+                        : ""
+                    } ${!variation.inStock ? "is-unavailable" : ""}`}
+                    onClick={() => {
+                      if (!variation.inStock) return;
+                      setSelectedVariationId(String(variation.id));
+                      setQuantity(1);
+                      setAdded(false);
+                    }}
+                    disabled={!variation.inStock}
+                    aria-pressed={
+                      String(selectedVariationId) === String(variation.id)
+                    }
+                    aria-label={`${variation.size}${
+                      variation.inStock ? "" : " — нет в наличии"
+                    }`}
+                  >
+                    {variation.size}
+                  </button>
+                ))}
+              </div>
+              <span className="product-size-picker__hint">
+                {outOfStock
+                  ? "Все размеры сейчас отсутствуют"
+                  : "Недоступные размеры отмечены и не выбираются"}
+              </span>
+            </div>
+          )}
 
           <ul className="product-meta">
             <li>
@@ -283,12 +397,14 @@ export default function ProductPage() {
                 <strong>{dimensions} см</strong>
               </li>
             )}
-            {product.attributes.map((attribute) => (
+            {product.attributes
+              .filter((attribute) => attribute.name.toLowerCase() !== "размер")
+              .map((attribute) => (
               <li key={attribute.id ?? attribute.name}>
                 <span>{attribute.name}</span>
                 <strong>{attribute.options.join(", ")}</strong>
               </li>
-            ))}
+              ))}
           </ul>
 
           <div className="product-purchase">
@@ -304,7 +420,12 @@ export default function ProductPage() {
               <input
                 type="number"
                 min="1"
-                max="99"
+                max={
+                  selectedVariation?.manageStock &&
+                  selectedVariation.stockQuantity !== null
+                    ? selectedVariation.stockQuantity
+                    : 99
+                }
                 value={quantity}
                 onChange={(event) =>
                   setQuantity(clampQuantity(event.target.value))
@@ -328,7 +449,11 @@ export default function ProductPage() {
               onClick={handleAdd}
               disabled={!canBuy}
             >
-              {outOfStock ? "Нет в наличии" : "Добавить в корзину"}
+              {outOfStock
+                ? "Нет в наличии"
+                : variations.length > 0 && !selectedVariation
+                  ? "Выберите размер"
+                  : "Добавить в корзину"}
             </button>
           </div>
 

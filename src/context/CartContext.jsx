@@ -26,6 +26,10 @@ function loadCart() {
       .filter((item) => item && item.id !== undefined && item.id !== null)
       .map((item) => ({
         ...item,
+        productId: item.productId ?? item.id,
+        lineId:
+          item.lineId ??
+          `${item.productId ?? item.id}:${item.variationId ?? "simple"}`,
         quantity: Math.min(
           MAX_QUANTITY,
           Math.max(1, Number(item.quantity) || 1),
@@ -46,17 +50,33 @@ function saveCart(items) {
   }
 }
 
-function toCartItem(product, quantity) {
+function toCartItem(product, quantity, variation) {
+  const manageStock = Boolean(variation?.manageStock);
+  const stockQuantity = variation?.stockQuantity ?? null;
+  const maxQuantity =
+    manageStock && stockQuantity !== null
+      ? Math.max(0, stockQuantity)
+      : MAX_QUANTITY;
+
   return {
     id: product.id,
+    productId: product.id,
+    variationId: variation?.id ?? null,
+    lineId: `${product.id}:${variation?.id ?? "simple"}`,
     name: product.name,
-    price: Number(product.price) || 0,
-    regularPrice: Number(product.regularPrice) || null,
+    price: Number(variation?.price ?? product.price) || 0,
+    regularPrice:
+      Number(variation?.regularPrice ?? product.regularPrice) || null,
     image: product.image || "",
-    sku: product.sku || "",
+    sku: variation?.sku || product.sku || "",
     category: product.categoryNames?.[0] || product.categories?.[0]?.name || "",
-    stockStatus: product.stockStatus || "instock",
-    quantity: Math.min(MAX_QUANTITY, Math.max(1, quantity)),
+    size: variation?.size || "",
+    variationLabel: variation?.size ? `Размер: ${variation.size}` : "",
+    stockStatus: variation?.stockStatus || product.stockStatus || "instock",
+    manageStock,
+    stockQuantity,
+    maxQuantity,
+    quantity: Math.min(maxQuantity, Math.max(1, quantity)),
   };
 }
 
@@ -75,61 +95,97 @@ export function CartProvider({ children }) {
     return () => window.clearTimeout(timer);
   }, [notification]);
 
-  const addItem = useCallback((product, quantity = 1) => {
+  const addItem = useCallback((product, quantity = 1, variation = null) => {
     if (!product || product.id === undefined || product.id === null) {
       return false;
     }
 
-    if (product.inStock === false || product.stockStatus === "outofstock") {
+    if (product.variations?.length > 0 && !variation) {
+      return false;
+    }
+
+    const selectedStockStatus = variation?.stockStatus || product.stockStatus;
+    const selectedInStock = variation ? variation.inStock : product.inStock;
+    if (
+      selectedInStock === false ||
+      selectedStockStatus === "outofstock"
+    ) {
       return false;
     }
 
     const amount = Math.max(1, Number(quantity) || 1);
+    const lineId = `${product.id}:${variation?.id ?? "simple"}`;
+    const maxQuantity =
+      variation?.manageStock && variation.stockQuantity !== null
+        ? Math.max(0, variation.stockQuantity)
+        : MAX_QUANTITY;
+    if (maxQuantity < 1) return false;
 
     setItems((previous) => {
-      const existing = previous.find((item) => item.id === product.id);
+      const existing = previous.find(
+        (item) =>
+          item.lineId === lineId ||
+          (!item.lineId && item.id === product.id && !variation),
+      );
 
       if (existing) {
         return previous.map((item) =>
-          item.id === product.id
+          item.lineId === lineId ||
+          (!item.lineId && item.id === product.id && !variation)
             ? {
                 ...item,
-                quantity: Math.min(MAX_QUANTITY, item.quantity + amount),
+                quantity: Math.min(
+                  maxQuantity,
+                  item.quantity + amount,
+                ),
               }
             : item,
         );
       }
 
-      return [...previous, toCartItem(product, amount)];
+      return [
+        ...previous,
+        toCartItem(product, Math.min(maxQuantity, amount), variation),
+      ];
     });
 
     setNotification({
       id: Date.now(),
-      name: product.name,
+      name: variation?.size
+        ? `${product.name} (${variation.size})`
+        : product.name,
     });
 
     return true;
   }, []);
 
-  const removeItem = useCallback((id) => {
-    setItems((previous) => previous.filter((item) => item.id !== id));
+  const removeItem = useCallback((lineId) => {
+    setItems((previous) =>
+      previous.filter(
+        (item) =>
+          item.lineId !== lineId &&
+          !(item.lineId === undefined && item.id === lineId),
+      ),
+    );
   }, []);
 
-  const updateQuantity = useCallback((id, quantity) => {
-    const nextQuantity = Math.min(
-      MAX_QUANTITY,
-      Math.max(0, Number(quantity) || 0),
-    );
-
-    if (nextQuantity === 0) {
-      setItems((previous) => previous.filter((item) => item.id !== id));
-      return;
-    }
-
+  const updateQuantity = useCallback((lineId, quantity) => {
     setItems((previous) =>
-      previous.map((item) =>
-        item.id === id ? { ...item, quantity: nextQuantity } : item,
-      ),
+      previous.flatMap((item) => {
+        const matches =
+          item.lineId === lineId ||
+          (item.lineId === undefined && item.id === lineId);
+        if (!matches) return [item];
+
+        const requested = Math.max(0, Number(quantity) || 0);
+        if (requested === 0) return [];
+        const maxQuantity =
+          item.manageStock && item.stockQuantity !== null
+            ? Math.max(0, item.stockQuantity)
+            : MAX_QUANTITY;
+        if (maxQuantity === 0) return [];
+        return [{ ...item, quantity: Math.min(maxQuantity, requested) }];
+      }),
     );
   }, []);
 

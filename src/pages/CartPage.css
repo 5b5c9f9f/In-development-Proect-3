@@ -91,6 +91,13 @@
   text-transform: uppercase;
 }
 
+.cart-item__variation {
+  color: #555;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+}
+
 .cart-item__sku {
   color: #aaa;
   font-size: 10px;

@@ -310,9 +310,11 @@ export default function CheckoutPage() {
 
           <ul className="checkout-summary__items">
             {items.map((item) => (
-              <li key={item.id}>
+              <li key={item.lineId || item.id}>
                 <span className="checkout-summary__item-name">
-                  {item.name} × {item.quantity}
+                  {item.name}
+                  {item.variationLabel ? ` · ${item.variationLabel}` : ""} ×{" "}
+                  {item.quantity}
                 </span>
                 <span>{formatPrice(item.price * item.quantity)}</span>
               </li>

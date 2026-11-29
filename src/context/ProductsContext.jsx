@@ -69,9 +69,7 @@ export function ProductsProvider({ children }) {
                     CATEGORIES_CACHE_KEY,
                     JSON.stringify(nextCategories),
                 );
-            } catch {
-                // Игнорируем ошибки хранилища
-            }
+            } catch {}
         }
 
         if (productsResult.status === "rejected") {
