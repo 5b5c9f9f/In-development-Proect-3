@@ -151,7 +151,57 @@ export default function Enter() {
     }
   };
 
-  const handleSubmit = (e) => {
+  // const handleSubmit = async (e) => {
+  //   e.preventDefault();
+  //   setFormError('');
+
+  //   if (activeTab === 'register' && (usernameError || emailError || passwordError || !username || !email || !password)) {
+  //     setFormError('Пожалуйста, исправьте ошибки в форме');
+  //     return;
+  //   }
+  //   if (activeTab === 'login' && (!email || !password || emailError || passwordError || email.length < 3 || password.length < 6)) {
+  //     setFormError('Заполните все поля для входа без ошибок');
+  //     return;
+  //   }
+
+  //   setLoading(true);
+
+  //   const destignation = activeTab === 'login' 
+  //     ? '/wp-json/custom/v1/login' 
+  //     : '/wp-json/custom/v1/register';
+
+  //   const data = activeTab === 'login'
+  //     ? { email, password }
+  //     : { username, email, password };
+
+  //   try {
+  //     const res = await fetch(destignation, {
+  //       method: 'POST',
+  //       headers: {
+  //         'Content-Type': 'application/json',
+  //       },
+  //       body: JSON.stringify(data),
+  //     });
+
+  //     const data = await res.json();
+
+  //     if (!res.ok) throw new Error(data.message || 'Ошибка авторизации');
+
+  //     localStorage.setItem('shop_user', JSON.stringify(data.user));
+
+  //     navigate('/Shop');
+  //   } catch (err) {
+  //     setFormError(`Ошибка соединения (${err.message})`);
+  //   } finally {
+  //     setLoading(false);
+  //   }
+  // };
+
+
+
+   //GGVP GGVP@mail.ru 123098bcd
+
+   const handleSubmit = async (e) => {
     e.preventDefault();
     setFormError('');
 
@@ -166,15 +216,36 @@ export default function Enter() {
 
     setLoading(true);
 
+    const destignation = activeTab === 'login' 
+      ? '/wp-json/custom/v1/login' 
+      : '/wp-json/custom/v1/register';
+
+    const sendData = activeTab === 'login'
+      ? { email, password }
+      : { username, email, password };
+
     try {
-      if (activeTab === 'login') {
-        console.log('Выполняем вход:', { email, password });
-      } else {
-        console.log('Выполняем регистрацию:', { username, email, password });
-      }
+      // console.log(JSON.stringify(sendData));
+      const res = await fetch(destignation, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(sendData),
+      });
+
+      // console.log(res);
+      // console.log(res.message);
+
+      const data = await res.json();
+
+      if (!res.ok) throw new Error(data.message || 'Ошибка авторизации');
+
+      localStorage.setItem('shop_user', JSON.stringify(data.user));
+
       navigate('/Shop');
-    } catch {
-      setFormError('Ошибка авторизации. Попробуйте снова.');
+    } catch (err) {
+      setFormError(err.message || 'Ошибка соединения с сервером');
     } finally {
       setLoading(false);
     }

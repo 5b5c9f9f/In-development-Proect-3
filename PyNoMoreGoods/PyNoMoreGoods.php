@@ -2,7 +2,7 @@
 /**
  * Plugin Name: PyNoMoreGoods
  * Description: АД аптер формата WooCommerce для фронтента.
- * Version: 1.0.0
+ * Version: 1.0.1
  * Author: Твоё имя
  * Requires Plugins: woocommerce
  */
@@ -11,13 +11,100 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+
+
+
+
+
+// Регистрация маршрутов
 add_action('rest_api_init', function () {
+    register_rest_route('custom/v1', '/register', array(
+        'methods'             => 'POST',
+        'callback'            => 'custom_shop_register_user',
+        'permission_callback' => '__return_true',
+    ));
+
+    register_rest_route('custom/v1', '/login', array(
+        'methods'             => 'POST',
+        'callback'            => 'custom_shop_login_user',
+        'permission_callback' => '__return_true',
+    ));
+
     register_rest_route('custom/v1', '/products', array(
         'methods'             => 'GET',
         'callback'            => 'get_real_woocommerce_products',
         'permission_callback' => '__return_true',
     ));
 });
+
+//Регистрация
+function custom_shop_register_user(WP_REST_Request $request) {
+    $params   = $request->get_json_params();
+    $username = sanitize_user($params['username'] ?? '');
+    $email    = sanitize_email($params['email'] ?? '');
+    $password = $params['password'] ?? '';
+    
+    //проверки того, что надо
+    if (empty($username) || empty($email) || empty($password)) return new WP_Error('MISSING_REQUIRED_FIELDS', 'Не все обязательные поля заполнены', array('status' => 400));
+    if (username_exists($username)) return new WP_Error('USERNAME_ALREADY_EXISTS', 'Имя пользователя занято', array('status' => 400));
+    if (email_exists($email)) return new WP_Error('EMAIL_ALREADY_EXISTS', 'Почта уже зарегистрирована', array('status' => 400));
+
+
+    $user_id = wp_create_user($username, $password, $email); //официальное создание пользователя в wordPress
+    if (is_wp_error($user_id)) return new WP_Error('WORDPRESS_ERROR', $user_id->get_error_message(), array('status' => 400));
+
+    
+    $user = new WP_User($user_id);
+
+    //Выдача правильной роли
+    $role_ = get_role('customer');
+    if (!($role_ instanceof WP_Role)) $user->set_role($role_->name);
+
+    //Авто-Авторизация
+    wp_set_current_user($user_id);
+    wp_set_auth_cookie($user_id, true);
+
+    return rest_ensure_response(array(
+        'success' => true,
+        'user'    => array(
+            'id'       => $user->ID,
+            'username' => $user->user_login,
+            'email'    => $user->user_email,
+        ),
+    ));
+}
+
+//Авторизация
+function custom_shop_login_user(WP_REST_Request $request) {
+    $params   = $request->get_json_params();
+    $login    = sanitize_text_field($params['email'] ?? '');
+    $password = $params['password'] ?? '';
+
+    if (empty($login) || empty($password)) return new WP_Error('MISSING_REQUIRED_FIELDS', 'Введите логин и пароль', array('status' => 400));
+
+    // Проверка логина и пароля
+    $user = wp_signon(array(
+        'user_login'    => $login,
+        'user_password' => $password,
+        'remember'      => true,
+    ), is_ssl());
+
+    if (is_wp_error($user)) return new WP_Error('INVALID_LOGIN_OR_PASSWORD ', 'Неверный логин или пароль (' . $user->get_error_message() . ')', array('status' => 401));
+    return rest_ensure_response(array(
+        'success' => true,
+        'user'    => array(
+            'id'       => $user->ID,
+            'username' => $user->user_login,
+            'email'    => $user->user_email,
+        ),
+    ));
+}
+
+
+
+
+
+
 
 function get_real_woocommerce_products() {
     if (!class_exists('WooCommerce')) {
