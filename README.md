@@ -1,7 +1,7 @@
 # Just Clothes
 
 **Статус:** В разработке  
-**Учебная группа:** К_РАК-242
+**Учебная группа:** К_ИСП-242
 **Учебный год:** 2026–2027
 
 ## 1. Описание проекта
@@ -135,12 +135,19 @@
 **Документация:**
 - [Описание базы данных](docs/database.md)
 - [Схемы базы данных](docs/er-diagram.md)
-- [SQL-скрипт создания БД](database/schema.sql)
+- [SQL-скрипт создания БД](docs/database/schema.sql)
 
 ## 6. Архитектура и структура проекта
 
 ```text
 -/
+├── docs/
+│   ├── database/
+│   │   └── schema.sql
+│   ├── images/
+│   │   └── main-page.png
+│   ├── database.md
+│   └── er-diagram.md
 ├── public/
 │   └── favicon.svg
 ├── PyNoMoreGoods/
