@@ -29,6 +29,7 @@
 ## 3. Технологический стек
 
 | Компонент | Технология |
+|-----------|------------|
 | Frontend | React 19, React Router, Vite |
 | Backend | WooCommerce REST API |
 | База данных | MySQL |
