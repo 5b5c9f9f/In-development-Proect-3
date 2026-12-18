@@ -263,9 +263,9 @@
 
 | Участник | Зона ответственности | GitHub |
 |----------|---------------------|--------|
-| Гордеев Никита Андеевич | Frontend | [Профиль](https://github.com/5b5c9f9f) |
-| Танков Максим Андреевич  | БД, Tester | [Профиль](https://github.com/) |
-| Лыков Матвей Константинович | Backend | [Профиль](https://github.com/fakespc30) |
+| Гордеев Никита Андеевич | Frontend, Tester | [Профиль](https://github.com/5b5c9f9f) |
+| Танков Максим Андреевич  | БД, Tester | [Профиль](https://github.com/NAME-12345667) |
+| Лыков Матвей Константинович | Backend, Tester | [Профиль](https://github.com/fakespc30) |
 
 ## Настройка WooCommerce API
 
