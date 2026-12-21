@@ -173,7 +173,7 @@ export default function Enter() {
         console.log('Выполняем регистрацию:', { username, email, password });
       }
       navigate('/Shop');
-    } catch (err) {
+    } catch {
       setFormError('Ошибка авторизации. Попробуйте снова.');
     } finally {
       setLoading(false);

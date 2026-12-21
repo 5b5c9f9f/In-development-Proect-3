@@ -1,16 +1,62 @@
-# React + Vite
+# Just Clothes
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Адаптивный headless интернет-магазин одежды, обуви и аксессуаров на React и WooCommerce.
 
-Currently, two official plugins are available:
+## Возможности
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Каталог товаров и категорий из WooCommerce.
+- Поиск, сортировка и фильтры по категориям.
+- Карточки товаров с галереей изображений.
+- Выбор размера и отображение наличия по вариациям WooCommerce.
+- Корзина с количеством, выбранным размером и сохранением в `localStorage`.
+- Адаптивная главная страница и мобильная навигация.
 
-## React Compiler
+> Оформление заказа в текущей версии демонстрационное: оно не создаёт заказ в WooCommerce и не обрабатывает оплату.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Технологии
 
-## Expanding the Oxlint configuration
+- React 19
+- React Router
+- Vite
+- WooCommerce REST API
+- CSS
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## Запуск локально
+
+1. Установите зависимости:
+
+   ```bash
+   npm install
+   ```
+
+2. При необходимости скопируйте `.env.example` в `.env` и укажите адрес WordPress:
+
+   ```env
+   VITE_WP_PROXY_TARGET=http://localhost
+   ```
+
+3. Запустите WordPress с WooCommerce, затем фронтенд:
+
+   ```bash
+   npm run dev
+   ```
+
+Vite проксирует запросы `/wp-json` и `/wp-content` на WordPress. По умолчанию используется `http://localhost`.
+
+## Настройка WooCommerce API
+
+Фронтенду нужны:
+
+- `GET /wp-json/custom/v1/products` — товары, изображения, галереи, категории и вариации;
+- `GET /wp-json/wc/store/v1/products/categories?per_page=100&hide_empty=false` — категории WooCommerce.
+
+Код для пользовательского endpoint находится в [`wordpress/custom-products-endpoint.php`](wordpress/custom-products-endpoint.php). Его можно добавить в Code Snippets на WordPress-сайте.
+
+Пример локального импортёра товаров из каталога TOPTOP находится в `tools/import-toptop-products.php`; он рассчитан на локальную установку WordPress в XAMPP.
+
+## Проверки
+
+```bash
+npm run build
+npx oxlint src --deny-warnings
+```
